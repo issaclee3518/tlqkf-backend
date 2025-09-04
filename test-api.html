@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Todo API 테스트</title>
+</head>
+<body>
+    <h1>Todo API 테스트</h1>
+    
+    <h2>1. 현재 할일 목록 확인</h2>
+    <button onclick="getTodos()">할일 목록 조회</button>
+    <div id="todoList"></div>
+    
+    <h2>2. 모든 할일 삭제</h2>
+    <button onclick="deleteAllTodos()">모든 할일 삭제</button>
+    <div id="deleteResult"></div>
+    
+    <h2>3. 테스트 할일 생성</h2>
+    <button onclick="createTestTodo()">테스트 할일 생성</button>
+    <div id="createResult"></div>
+
+    <script>
+        const API_BASE = 'http://localhost:5000/api/todos';
+
+        // 할일 목록 조회
+        async function getTodos() {
+            try {
+                const response = await fetch(API_BASE);
+                const data = await response.json();
+                
+                document.getElementById('todoList').innerHTML = `
+                    <h3>할일 개수: ${data.todos.length}개</h3>
+                    <pre>${JSON.stringify(data, null, 2)}</pre>
+                `;
+            } catch (error) {
+                document.getElementById('todoList').innerHTML = `<p style="color: red;">에러: ${error.message}</p>`;
+            }
+        }
+
+        // 모든 할일 삭제
+        async function deleteAllTodos() {
+            try {
+                // 먼저 모든 할일을 조회
+                const response = await fetch(API_BASE);
+                const data = await response.json();
+                
+                if (data.todos.length === 0) {
+                    document.getElementById('deleteResult').innerHTML = '<p>삭제할 할일이 없습니다.</p>';
+                    return;
+                }
+
+                // 모든 할일 ID 수집
+                const ids = data.todos.map(todo => todo._id);
+                
+                // 일괄 삭제
+                const deleteResponse = await fetch(API_BASE, {
+                    method: 'DELETE',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ ids })
+                });
+                
+                const deleteData = await deleteResponse.json();
+                document.getElementById('deleteResult').innerHTML = `
+                    <p style="color: green;">${deleteData.message}</p>
+                    <p>삭제된 할일: ${deleteData.deletedCount}개</p>
+                `;
+                
+                // 삭제 후 목록 새로고침
+                getTodos();
+            } catch (error) {
+                document.getElementById('deleteResult').innerHTML = `<p style="color: red;">에러: ${error.message}</p>`;
+            }
+        }
+
+        // 테스트 할일 생성
+        async function createTestTodo() {
+            try {
+                const response = await fetch(API_BASE, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        title: '테스트 할일',
+                        description: 'API 테스트용 할일입니다.',
+                        priority: 'medium',
+                        category: '테스트'
+                    })
+                });
+                
+                const data = await response.json();
+                document.getElementById('createResult').innerHTML = `
+                    <p style="color: green;">할일 생성 성공!</p>
+                    <pre>${JSON.stringify(data, null, 2)}</pre>
+                `;
+                
+                // 생성 후 목록 새로고침
+                getTodos();
+            } catch (error) {
+                document.getElementById('createResult').innerHTML = `<p style="color: red;">에러: ${error.message}</p>`;
+            }
+        }
+    </script>
+</body>
+</html>
+
